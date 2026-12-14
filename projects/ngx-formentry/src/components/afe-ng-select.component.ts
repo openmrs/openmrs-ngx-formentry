@@ -1,4 +1,11 @@
-import { Component, Input, forwardRef, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  forwardRef,
+  OnInit,
+  Optional
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { Option } from '../form-entry/question-models/select-option';
@@ -6,22 +13,22 @@ import { Option } from '../form-entry/question-models/select-option';
 import { DataSource } from '../form-entry/question-models/interfaces/data-source';
 
 @Component({
-    selector: 'ofe-ng-select',
-    template: `<ng-select
+  selector: 'ofe-ng-select',
+  template: `<ng-select
     (searchInputText)="getChangingText($event)"
     (ngModelChange)="onValueChange($event)"
     [options]="question_options"
     [multiple]="multiple"
   >
   </ng-select> `,
-    providers: [
-        {
-            provide: NG_VALUE_ACCESSOR,
-            useExisting: forwardRef(() => AfeNgSelectComponent),
-            multi: true
-        }
-    ],
-    standalone: false
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => AfeNgSelectComponent),
+      multi: true
+    }
+  ],
+  standalone: false
 })
 export class AfeNgSelectComponent implements ControlValueAccessor, OnInit {
   subject: BehaviorSubject<Option[]>;
@@ -34,9 +41,12 @@ export class AfeNgSelectComponent implements ControlValueAccessor, OnInit {
   errors: any = [];
   propagateChange = (_: any) => {};
 
+  constructor(@Optional() private cdr?: ChangeDetectorRef) {}
+
   getChangingText(event) {
     this.getData(event).subscribe((options) => {
       this.question_options = options;
+      this.cdr?.markForCheck();
     });
   }
 
@@ -53,6 +63,7 @@ export class AfeNgSelectComponent implements ControlValueAccessor, OnInit {
         this.resolveSelectedOption(this.extras.originalValue).subscribe(
           (option) => {
             this.selected_question_option = option;
+            this.cdr?.markForCheck();
           }
         );
       }

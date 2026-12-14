@@ -1,28 +1,36 @@
-import { Component, OnInit, Input, forwardRef, Renderer2 } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  Input,
+  forwardRef,
+  Optional,
+  Renderer2
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { DataSource } from '../../form-entry/question-models/interfaces/data-source';
 
 @Component({
-    selector: 'ofe-file-upload',
-    templateUrl: 'file-upload.component.html',
-    providers: [
-        {
-            provide: NG_VALUE_ACCESSOR,
-            useExisting: forwardRef(() => FileUploadComponent),
-            multi: true
-        }
-    ],
-    styles: [
-        `
+  selector: 'ofe-file-upload',
+  templateUrl: 'file-upload.component.html',
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => FileUploadComponent),
+      multi: true
+    }
+  ],
+  styles: [
+    `
       img {
         margin-left: auto;
         margin-right: auto;
         display: block;
       }
     `
-    ],
-    standalone: false
+  ],
+  standalone: false
 })
 export class FileUploadComponent implements OnInit, ControlValueAccessor {
   uploading = false;
@@ -41,7 +49,10 @@ export class FileUploadComponent implements OnInit, ControlValueAccessor {
 
   private _dataSource: DataSource;
 
-  constructor(private renderer: Renderer2) {}
+  constructor(
+    private renderer: Renderer2,
+    @Optional() private cdr?: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     if (this.fileUuid) {
@@ -58,15 +69,18 @@ export class FileUploadComponent implements OnInit, ControlValueAccessor {
   upload(data) {
     if (this.dataSource) {
       this.uploading = true;
+      this.cdr?.markForCheck();
       this.dataSource.fileUpload(data).subscribe(
         (result) => {
           this.fileUuid = result.image;
           this.checkFileType();
           this.propagateChange(this.fileUuid);
           this.uploading = false;
+          this.cdr?.markForCheck();
         },
         (error) => {
           this.uploading = false;
+          this.cdr?.markForCheck();
         }
       );
     }
@@ -111,6 +125,7 @@ export class FileUploadComponent implements OnInit, ControlValueAccessor {
     this.dataSource.fetchFile(fileUuid, 'pdf').subscribe((file) => {
       this.pdfUploaded = true;
       this.pdfUrl = file.changingThisBreaksApplicationSecurity;
+      this.cdr?.markForCheck();
     });
   }
   public checkFileType() {

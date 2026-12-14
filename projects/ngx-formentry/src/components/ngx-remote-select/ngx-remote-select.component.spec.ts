@@ -1,4 +1,4 @@
-import { Renderer2 } from '@angular/core';
+import { provideZonelessChangeDetection, Renderer2 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgSelectComponent } from '@ng-select/ng-select';
@@ -327,5 +327,96 @@ describe('RemoteSelectComponent template (options pushed by the data source)', (
       By.directive(NgSelectComponent)
     ).componentInstance;
     expect(ngSelect.items()).toEqual(pushed);
+  });
+});
+
+describe('RemoteSelectComponent zoneless async updates', () => {
+  const createAsyncDataSource = (
+    resolve$: Subject<SelectOption | undefined>,
+    search$: Subject<SelectOption[]>
+  ): jasmine.SpyObj<DataSource> => {
+    const dataSource = jasmine.createSpyObj<DataSource>('DataSource', [
+      'searchOptions',
+      'resolveSelectedValue',
+      'fileUpload',
+      'fetchFile'
+    ]);
+    dataSource.resolveSelectedValue.and.returnValue(resolve$.asObservable());
+    dataSource.searchOptions.and.returnValue(search$.asObservable());
+    return dataSource;
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [NgxRemoteSelectModule, TranslateModule.forRoot()],
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
+  });
+
+  it('renders resolved saved value and stops spinner without zone.js', async () => {
+    const resolve$ = new Subject<SelectOption | undefined>();
+    const search$ = new Subject<SelectOption[]>();
+    const dataSource = createAsyncDataSource(resolve$, search$);
+
+    const fixture = TestBed.createComponent(RemoteSelectComponent);
+    fixture.componentInstance.dataSource = dataSource;
+    await fixture.whenStable();
+
+    fixture.componentInstance.writeValue('provider-uuid');
+    await fixture.whenStable();
+
+    const ngSelect: NgSelectComponent = fixture.debugElement.query(
+      By.directive(NgSelectComponent)
+    ).componentInstance;
+    expect(ngSelect.loading()).toBe(true);
+
+    resolve$.next({ value: 'provider-uuid', label: 'Dr Valid' });
+    resolve$.complete();
+    await fixture.whenStable();
+
+    expect(ngSelect.loading()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Dr Valid');
+  });
+
+  it('shows resolve error alert when saved value lookup fails asynchronously without zone.js', async () => {
+    const resolve$ = new Subject<SelectOption | undefined>();
+    const search$ = new Subject<SelectOption[]>();
+    const dataSource = createAsyncDataSource(resolve$, search$);
+
+    const fixture = TestBed.createComponent(RemoteSelectComponent);
+    fixture.componentInstance.dataSource = dataSource;
+    await fixture.whenStable();
+
+    fixture.componentInstance.writeValue('missing-uuid');
+    await fixture.whenStable();
+
+    const ngSelect: NgSelectComponent = fixture.debugElement.query(
+      By.directive(NgSelectComponent)
+    ).componentInstance;
+    expect(ngSelect.loading()).toBe(true);
+
+    resolve$.error(new Error('not found'));
+    await fixture.whenStable();
+
+    const alert = fixture.debugElement.query(By.css('[role="alert"]'));
+    expect(alert).not.toBeNull();
+    expect(alert.nativeElement.textContent).toContain('errorLoadingResults');
+  });
+
+  it('shows load error alert when initial searchOptions fails asynchronously without zone.js', async () => {
+    const resolve$ = new Subject<SelectOption | undefined>();
+    const search$ = new Subject<SelectOption[]>();
+    const dataSource = createAsyncDataSource(resolve$, search$);
+
+    const fixture = TestBed.createComponent(RemoteSelectComponent);
+    fixture.componentInstance.dataSource = dataSource;
+    await fixture.whenStable();
+
+    search$.error(new Error('network error'));
+    await fixture.whenStable();
+
+    const alert = fixture.debugElement.query(By.css('[role="alert"]'));
+    expect(alert).not.toBeNull();
+    expect(alert.nativeElement.textContent).toContain('errorLoadingResults');
   });
 });

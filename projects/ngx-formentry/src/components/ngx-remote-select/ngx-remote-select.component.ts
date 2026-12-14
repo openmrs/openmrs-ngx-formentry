@@ -1,8 +1,10 @@
 import {
+  ChangeDetectorRef,
   Component,
   OnInit,
   Input,
   forwardRef,
+  Optional,
   Output,
   EventEmitter,
   Renderer2,
@@ -68,7 +70,8 @@ export class RemoteSelectComponent
 
   constructor(
     private renderer: Renderer2,
-    private translate: TranslateService
+    private translate: TranslateService,
+    @Optional() private cdr?: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -80,6 +83,7 @@ export class RemoteSelectComponent
     if (value && value !== '') {
       if (this.dataSource) {
         this.loading = true;
+        this.cdr?.markForCheck();
         this.dataSource
           .resolveSelectedValue(value, this.effectiveDataSourceOptions())
           .subscribe(
@@ -95,10 +99,12 @@ export class RemoteSelectComponent
                 this.resolveFailed = true;
               }
               this.loading = false;
+              this.cdr?.markForCheck();
             },
             (error) => {
               this.loading = false;
               this.resolveFailed = true;
+              this.cdr?.markForCheck();
             }
           );
       }
@@ -170,6 +176,7 @@ export class RemoteSelectComponent
           take(1),
           tap(() => {
             this.loadFailed = false;
+            this.cdr?.markForCheck();
           }),
           // A request failure is not the same as a successful empty search:
           // surface it through loadFailed so the control can show an error
@@ -177,6 +184,7 @@ export class RemoteSelectComponent
           catchError((error) => {
             console.error('Error loading initial options:', error);
             this.loadFailed = true;
+            this.cdr?.markForCheck();
             return of([]);
           })
         ) ?? of([]), // default items
@@ -184,6 +192,7 @@ export class RemoteSelectComponent
         distinctUntilChanged(),
         tap(() => {
           this.loading = true;
+          this.cdr?.markForCheck();
         }),
         switchMap((term) =>
           this.dataSource
@@ -191,14 +200,17 @@ export class RemoteSelectComponent
             .pipe(
               tap(() => {
                 this.loadFailed = false;
+                this.cdr?.markForCheck();
               }),
               catchError((error) => {
                 console.error('Error loading options:', error);
                 this.loadFailed = true;
+                this.cdr?.markForCheck();
                 return of([]);
               }),
               finalize(() => {
                 this.loading = false;
+                this.cdr?.markForCheck();
               })
             )
         )

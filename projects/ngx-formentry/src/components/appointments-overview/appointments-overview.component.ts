@@ -1,13 +1,19 @@
-import { Component, OnChanges, Input } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnChanges,
+  Input,
+  Optional
+} from '@angular/core';
 
 import { LeafNode } from '../../form-entry/form-factory/form-node';
 import moment from 'moment';
 
 @Component({
-    selector: 'ofe-appointments-overview',
-    templateUrl: './appointments-overview.component.html',
-    styleUrls: ['./appointments-overview.component.css'],
-    standalone: false
+  selector: 'ofe-appointments-overview',
+  templateUrl: './appointments-overview.component.html',
+  styleUrls: ['./appointments-overview.component.css'],
+  standalone: false
 })
 export class AppointmentsOverviewComponent implements OnChanges {
   @Input() node: LeafNode;
@@ -17,7 +23,7 @@ export class AppointmentsOverviewComponent implements OnChanges {
   appointmentsLoaded = false;
   appointments: Array<any> = [];
   today = '';
-  constructor() {}
+  constructor(@Optional() private cdr?: ChangeDetectorRef) {}
 
   ngOnChanges() {
     this.node.control.valueChanges.subscribe((appointmentDate) => {
@@ -33,6 +39,7 @@ export class AppointmentsOverviewComponent implements OnChanges {
         if (!this.showAppointments) {
           this.loadingAppointments = true;
           this.showAppointments = true;
+          this.cdr?.markForCheck();
           let dataSource;
           if (node.form && node.form.dataSourcesContainer.dataSources) {
             dataSource =
@@ -95,17 +102,20 @@ export class AppointmentsOverviewComponent implements OnChanges {
                         : 0;
                   });
                   this.appointments = scheduledAppointments;
+                  this.cdr?.markForCheck();
                 },
                 (error) => {
                   this.loadingAppointments = false;
                   this.errorLoadingAppointments = true;
                   this.showAppointments = false;
+                  this.cdr?.markForCheck();
                   console.error(error);
                 }
               );
           } else {
             this.showAppointments = false;
             this.errorLoadingAppointments = true;
+            this.cdr?.markForCheck();
           }
         }
       }
