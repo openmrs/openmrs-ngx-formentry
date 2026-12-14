@@ -32,6 +32,9 @@ describe('FileUploadComponent zoneless async updates', () => {
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
 
     fixture.componentInstance.upload(new Blob(['img'], { type: 'image/png' }));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.uploading).toBe(true);
+
     upload$.next({ image: 'uploaded-image-uuid' });
     upload$.complete();
     await fixture.whenStable();

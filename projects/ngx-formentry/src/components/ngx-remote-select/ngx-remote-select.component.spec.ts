@@ -388,6 +388,13 @@ describe('RemoteSelectComponent zoneless async updates', () => {
     await fixture.whenStable();
 
     fixture.componentInstance.writeValue('missing-uuid');
+    await fixture.whenStable();
+
+    const ngSelect: NgSelectComponent = fixture.debugElement.query(
+      By.directive(NgSelectComponent)
+    ).componentInstance;
+    expect(ngSelect.loading()).toBe(true);
+
     resolve$.error(new Error('not found'));
     await fixture.whenStable();
 
